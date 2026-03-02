@@ -367,7 +367,8 @@ textarea:focus {
     border-color: var(--success);
 }
 
-.risk-Medium {
+.risk-Medium,
+.risk-Moderate {
     border-color: var(--warning);
 }
 
@@ -578,9 +579,15 @@ textarea:focus {
 
 .right-panel {
     right: 20px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 140px;
+    /* Below the top-left patient info panel */
+    bottom: 20px;
+    /* Space from the bottom */
     width: 320px;
+    height: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 180px);
+    /* Leave space top and bottom */
 }
 
 .animated-list {
@@ -617,5 +624,342 @@ textarea:focus {
     to {
         opacity: 1;
         transform: translateX(0);
+    }
+}
+
+/* -------------------------------------------
+   Neural Signal Monitor (Doctor Left Panel)
+---------------------------------------------- */
+
+.neural-panel {
+    position: absolute;
+    z-index: 40;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 340px;
+    background: rgba(5, 11, 20, 0.75);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.2), inset 0 0 20px rgba(0, 240, 255, 0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 24px;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    pointer-events: auto;
+    animation: breathingBox 4s infinite alternate ease-in-out;
+}
+
+@keyframes breathingBox {
+    0% {
+        box-shadow: 0 0 20px rgba(0, 240, 255, 0.1), inset 0 0 10px rgba(0, 240, 255, 0.05);
+    }
+
+    100% {
+        box-shadow: 0 0 40px rgba(0, 240, 255, 0.3), inset 0 0 25px rgba(0, 240, 255, 0.15);
+    }
+}
+
+.neural-header {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+    padding-bottom: 12px;
+}
+
+.neural-pulse-dot {
+    width: 10px;
+    height: 10px;
+    background-color: var(--primary-glow);
+    border-radius: 50%;
+    margin-right: 12px;
+    box-shadow: 0 0 10px var(--primary-glow);
+    animation: simplePulse 1s infinite alternate;
+}
+
+.neural-header h3 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--primary-glow);
+    text-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* Neural Visualization Pathway */
+.neural-viz-container {
+    background: rgba(0, 15, 30, 0.5);
+    border-radius: 12px;
+    padding: 30px 10px;
+    position: relative;
+    overflow: hidden;
+    /* subtle grid background */
+    background-image: linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.neural-pathway {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding: 0 15px;
+}
+
+.neural-node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+}
+
+.node-label {
+    position: absolute;
+    top: -25px;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    font-family: 'Orbitron', sans-serif;
+    transition: color 0.3s, text-shadow 0.3s;
+}
+
+.node-core {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 15px var(--primary-glow), inset 0 0 5px var(--primary-glow);
+    transition: all 0.3s;
+}
+
+.node-ripple {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2px solid var(--primary-glow);
+    opacity: 0;
+    animation: rippleEffect 2s infinite ease-out;
+}
+
+.spine-node .node-ripple {
+    animation-delay: 0.6s;
+}
+
+.limb-node .node-ripple {
+    animation-delay: 1.2s;
+}
+
+@keyframes rippleEffect {
+    0% {
+        width: 14px;
+        height: 14px;
+        opacity: 1;
+    }
+
+    100% {
+        width: 40px;
+        height: 40px;
+        opacity: 0;
+    }
+}
+
+.neural-line {
+    flex-grow: 1;
+    height: 2px;
+    background: rgba(0, 240, 255, 0.2);
+    position: relative;
+    margin: 0 5px;
+    overflow: hidden;
+}
+
+.neural-impulse {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 4px;
+    background: #fff;
+    box-shadow: 0 0 10px var(--primary-glow), 0 0 20px var(--primary-glow);
+    border-radius: 2px;
+    left: -30px;
+    animation: travelImpulse 2s infinite linear;
+}
+
+.delay-1 {
+    animation-delay: 1s;
+}
+
+@keyframes travelImpulse {
+    0% {
+        left: -30px;
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 1;
+    }
+
+    90% {
+        opacity: 1;
+    }
+
+    100% {
+        left: 100%;
+        opacity: 0;
+    }
+}
+
+/* Dynamics */
+.neural-node.active .node-core {
+    background: var(--primary-glow);
+    box-shadow: 0 0 25px var(--primary-glow), 0 0 40px #fff;
+    transform: scale(1.3);
+}
+
+.neural-node.active .node-label {
+    color: #fff;
+    text-shadow: 0 0 8px var(--primary-glow);
+}
+
+.neural-node.active .node-ripple {
+    border-color: #fff;
+    animation-duration: 1s;
+}
+
+/* Metrics */
+.neural-metrics {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.metric-box {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    border-radius: 8px;
+    padding: 10px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.m-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.m-value {
+    font-size: 14px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: bold;
+}
+
+.text-success {
+    color: var(--success);
+    text-shadow: 0 0 8px rgba(0, 255, 170, 0.5);
+}
+
+/* Waveform Bar */
+.waveform-container {
+    height: 40px;
+    background: rgba(0, 20, 40, 0.6);
+    border-radius: 6px;
+    border: 1px solid rgba(0, 240, 255, 0.15);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.waveform-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 30px;
+}
+
+.waveform-line {
+    width: 4px;
+    background: var(--primary-glow);
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--primary-glow);
+    animation: waveAnim 1.2s infinite ease-in-out;
+}
+
+.waveform-line:nth-child(1) {
+    height: 30%;
+    animation-delay: -1.2s;
+}
+
+.waveform-line:nth-child(2) {
+    height: 60%;
+    animation-delay: -1.0s;
+}
+
+.waveform-line:nth-child(3) {
+    height: 100%;
+    animation-delay: -0.8s;
+}
+
+.waveform-line:nth-child(4) {
+    height: 50%;
+    animation-delay: -0.6s;
+}
+
+.waveform-line:nth-child(5) {
+    height: 80%;
+    animation-delay: -0.4s;
+}
+
+.waveform-line:nth-child(6) {
+    height: 40%;
+    animation-delay: -0.2s;
+}
+
+.waveform-line:nth-child(7) {
+    height: 90%;
+    animation-delay: 0s;
+}
+
+.waveform-line:nth-child(8) {
+    height: 50%;
+    animation-delay: 0.2s;
+}
+
+.waveform-line:nth-child(9) {
+    height: 70%;
+    animation-delay: 0.4s;
+}
+
+.waveform-line:nth-child(10) {
+    height: 30%;
+    animation-delay: 0.6s;
+}
+
+@keyframes waveAnim {
+
+
+    0%,
+    100% {
+        transform: scaleY(0.3);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: scaleY(1);
+        opacity: 1;
     }
 }

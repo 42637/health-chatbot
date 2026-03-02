@@ -207,14 +207,14 @@ function initPatient3D() {
     window.patientScene.add(fillLight);
 
     // Bottom Rim Light (Platform Glow)
-    const rimLight = new THREE.PointLight(0x00f0ff, 1, 10);
+    const rimLight = new THREE.PointLight(0xff4444, 1, 10);
     rimLight.position.set(0, -1.4, 0);
     window.patientScene.add(rimLight);
 
     // Holographic Platform
     const platformGeo = new THREE.CylinderGeometry(1.5, 1.6, 0.1, 32);
     const platformMat = new THREE.MeshBasicMaterial({
-        color: 0x00f0ff,
+        color: 0xff4444,
         wireframe: true,
         transparent: true,
         opacity: 0.3
@@ -226,7 +226,7 @@ function initPatient3D() {
     // Inner glowing core of the platform
     const coreGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.11, 32);
     const coreMat = new THREE.MeshBasicMaterial({
-        color: 0x0066ff,
+        color: 0xff4444,
         transparent: true,
         opacity: 0.5,
         blending: THREE.AdditiveBlending
@@ -239,7 +239,7 @@ function initPatient3D() {
     for (let i = 0; i < 3; i++) {
         const ringGeo = new THREE.RingGeometry(1.3, 1.4, 32);
         const ringMat = new THREE.MeshBasicMaterial({
-            color: 0x00f0ff,
+            color: 0xff4444,
             transparent: true,
             opacity: 0,
             side: THREE.DoubleSide,

@@ -12,6 +12,7 @@ let currentLoadedTheme = null;
 let nerveLabels = [];
 
 let doctorScanPlatform, doctorScanRings = [];
+let nsPlatformGroup, nsOuterRing, nsInnerCircle, nsCenterGlow;
 let doctorClock = new THREE.Clock();
 
 const doctorHighlightMaterial = new THREE.MeshStandardMaterial({
@@ -120,6 +121,93 @@ function initDoctor3D() {
         window.doctorScene.add(ring);
     }
 
+    // -- Futuristic Nervous System Twin-Ring Platform --
+    nsPlatformGroup = new THREE.Group();
+    nsPlatformGroup.position.y = -1.45;
+
+    // Outer ring: Segmented, glowing red neon edge
+    const outerGeo = new THREE.CylinderGeometry(1.5, 1.5, 0.05, 64, 1, true);
+    const edgesGeo = new THREE.EdgesGeometry(outerGeo);
+    const dashedMat = new THREE.LineDashedMaterial({
+        color: 0xff3333,
+        linewidth: 2,
+        scale: 1,
+        dashSize: 0.1,
+        gapSize: 0.05,
+        transparent: true,
+        opacity: 0.9
+    });
+    nsOuterRing = new THREE.LineSegments(edgesGeo, dashedMat);
+    nsOuterRing.computeLineDistances();
+
+    // Add a solid glowing ring to the outer edge
+    const thinRingGeo = new THREE.RingGeometry(1.48, 1.52, 64);
+    const thinRingMat = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const thinRing = new THREE.Mesh(thinRingGeo, thinRingMat);
+    thinRing.rotation.x = -Math.PI / 2;
+    nsOuterRing.add(thinRing);
+    nsPlatformGroup.add(nsOuterRing);
+
+    // Inner circle: Radial laser-like lines (CircleGeometry wireframe)
+    const innerGeo = new THREE.CircleGeometry(1.35, 48);
+    const innerMat = new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+    });
+    nsInnerCircle = new THREE.Mesh(innerGeo, innerMat);
+    nsInnerCircle.rotation.x = -Math.PI / 2;
+    nsPlatformGroup.add(nsInnerCircle);
+
+    // Dark semi-transparent background for inner circle
+    const innerSolidMat = new THREE.MeshBasicMaterial({
+        color: 0x1a0000, // Very dark red
+        transparent: true,
+        opacity: 0.8, // Enhanced opacity to hide any background artifacts
+        side: THREE.DoubleSide
+    });
+    const innerSolid = new THREE.Mesh(innerGeo, innerSolidMat);
+    innerSolid.rotation.x = -Math.PI / 2;
+    innerSolid.position.y = -0.01;
+    nsPlatformGroup.add(innerSolid);
+
+    // Center soft pulsing light
+    const centerTorus = new THREE.TorusGeometry(0.2, 0.02, 16, 32);
+    const centerMat = new THREE.MeshBasicMaterial({
+        color: 0xff4444,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending
+    });
+    nsCenterGlow = new THREE.Mesh(centerTorus, centerMat);
+    nsCenterGlow.rotation.x = -Math.PI / 2;
+
+    // Core filled light
+    const centerLightGeometry = new THREE.CircleGeometry(0.18, 32);
+    const centerLightMaterial = new THREE.MeshBasicMaterial({
+        color: 0xff0000,
+        transparent: true,
+        opacity: 0.8,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+    });
+    const centerLight = new THREE.Mesh(centerLightGeometry, centerLightMaterial);
+    nsCenterGlow.add(centerLight);
+
+    nsPlatformGroup.add(nsCenterGlow);
+
+    // PointLight in the center for volumetric glow effect
+    const nsPointLight = new THREE.PointLight(0xff1111, 1.5, 3);
+    nsPointLight.position.y = 0.5;
+    nsPlatformGroup.add(nsPointLight);
+
+    nsPlatformGroup.visible = false;
+    window.doctorScene.add(nsPlatformGroup);
+    // --------------------------------------------------
+
     // Load based on theme
     loadDoctorThemeModel(theme);
 
@@ -163,6 +251,46 @@ function loadDoctorThemeModel(theme) {
     }
 
     const loader = new THREE.GLTFLoader();
+
+    // --- Dynamic Platform Visibility ---
+    const isNS = theme === 'Nervous System';
+    if (typeof nsPlatformGroup !== 'undefined') {
+        nsPlatformGroup.visible = isNS;
+    }
+    // Update Platform Core
+    window.doctorScene.children.forEach(child => {
+        // Toggle Platform Core visibility and position
+        if (child.isMesh && child.geometry && child.geometry.type === 'CylinderGeometry' && child !== doctorScanPlatform) {
+            child.visible = !isNS;
+            if (!isNS) {
+                child.position.y = theme === 'Skeletal System' ? -2.0 : -1.5;
+            }
+        }
+        // Toggle original Bottom Rim Light visibility and position
+        if (child.isPointLight && child.color.getHex() !== 0xff1111) { // ignore the new NS light
+            child.visible = !isNS;
+            if (!isNS) {
+                child.position.y = theme === 'Skeletal System' ? -1.9 : -1.4;
+            }
+        }
+    });
+
+    if (doctorScanPlatform) {
+        doctorScanPlatform.visible = !isNS;
+        if (!isNS) {
+            doctorScanPlatform.position.y = theme === 'Skeletal System' ? -2.0 : -1.5;
+        }
+    }
+
+    doctorScanRings.forEach(ring => {
+        ring.visible = !isNS;
+        if (!isNS) {
+            // Keep original offset relative to standard platform
+            ring.position.y = theme === 'Skeletal System' ? -1.95 : -1.45;
+        }
+    });
+    // ------------------------------------------------------------
+
     loader.load(modelUrl, (gltf) => {
         window.doctorModel = gltf.scene;
 
@@ -186,7 +314,7 @@ function loadDoctorThemeModel(theme) {
             const newSize = newBox.getSize(new THREE.Vector3());
 
             if (theme === 'Skeletal System') {
-                window.doctorModel.position.set(0, -1.5, 0); // Lowered so feet rest on the platform base
+                window.doctorModel.position.set(0, -2.0, 0); // Raised slightly so legs are visible (-2.0)
             } else if (theme === 'Kidneys') {
                 // Kidneys need to be lower and exactly centered
                 window.doctorModel.position.set(-newCenter.x, -newCenter.y + (newSize.y / 2) - 1.5, -newCenter.z);
@@ -371,7 +499,63 @@ function onDoctorMouseClick(event) {
             validLabel = closestLabel;
 
             app.openDoctorModal(validLabel);
-            app.openDoctorModal(validLabel);
+
+            // Trigger Neural Signal Monitor Activity
+            const neuralNodes = document.querySelectorAll('.neural-node');
+            if (neuralNodes.length > 0) {
+                // Determine node to highlight based on label
+                let activeNode = null;
+                if (validLabel === 'Brain') {
+                    activeNode = document.querySelector('.brain-node');
+                    document.getElementById('ns-speed').innerText = '80–120 m/s';
+                    document.getElementById('ns-response').innerText = '0.08–0.15 s';
+                } else if (validLabel === 'Spinal Cord') {
+                    activeNode = document.querySelector('.spine-node');
+                    document.getElementById('ns-speed').innerText = '60–100 m/s';
+                    document.getElementById('ns-response').innerText = '0.10–0.20 s';
+                } else if (validLabel.includes('Intercostal')) {
+                    activeNode = document.querySelector('.spine-node');
+                    document.getElementById('ns-speed').innerText = '30–70 m/s';
+                    document.getElementById('ns-response').innerText = '0.20–0.30 s';
+                } else if (validLabel.includes('Median')) {
+                    activeNode = document.querySelector('.limb-node');
+                    document.getElementById('ns-speed').innerText = '50–65 m/s';
+                    document.getElementById('ns-response').innerText = '0.15–0.25 s';
+                } else if (validLabel.includes('Femoral')) {
+                    activeNode = document.querySelector('.limb-node');
+                    document.getElementById('ns-speed').innerText = '55–75 m/s';
+                    document.getElementById('ns-response').innerText = '0.15–0.30 s';
+                } else if (validLabel.includes('Sciatic')) {
+                    activeNode = document.querySelector('.limb-node');
+                    document.getElementById('ns-speed').innerText = '60–120 m/s';
+                    document.getElementById('ns-response').innerText = '0.10–0.25 s';
+                } else if (validLabel.includes('Tibial')) {
+                    activeNode = document.querySelector('.limb-node');
+                    document.getElementById('ns-speed').innerText = '40–60 m/s';
+                    document.getElementById('ns-response').innerText = '0.20–0.35 s';
+                } else {
+                    activeNode = document.querySelector('.spine-node');
+                    document.getElementById('ns-speed').innerText = '120 m/s';
+                    document.getElementById('ns-response').innerText = '0.11 s';
+                }
+
+                // Reset all
+                neuralNodes.forEach(node => node.classList.remove('active'));
+                const impulses = document.querySelectorAll('.neural-impulse');
+                impulses.forEach(imp => imp.style.animationDuration = '2s');
+
+                // Activate specific
+                if (activeNode) {
+                    activeNode.classList.add('active');
+                    // Speed up impulse flow
+                    impulses.forEach(imp => imp.style.animationDuration = '0.8s');
+
+                    document.getElementById('ns-status').innerText = 'SENSORY SPIKE';
+                    document.getElementById('ns-status').style.color = '#fff';
+
+                    // The values will now stay active until the next click.
+                }
+            }
         }
     } else if (currentLoadedTheme === 'Circulatory System') {
         const intersects = window.doctorRaycaster.intersectObject(window.doctorModel, true);
@@ -414,7 +598,8 @@ function onDoctorMouseClick(event) {
             });
 
             // Prevent opening a form if they click an unlabeled part of the Circulatory System (like the arms)
-            if (minDistanceSq < 0.05) {
+            // Relaxed the threshold from 0.05 to 0.3 because 0.05 was too strict for clicks to register.
+            if (minDistanceSq < 0.3) {
                 app.openDoctorModal(closestLabel);
             }
         }
@@ -463,13 +648,27 @@ function animateDoctor() {
         });
     }
 
-    // Animate Platform
-    if (doctorScanPlatform) {
+    // Animate Original Platform
+    if (doctorScanPlatform && doctorScanPlatform.visible) {
         doctorScanPlatform.rotation.y = time * 0.2;
     }
 
+    // Animate New Nervous System Platform
+    if (typeof nsPlatformGroup !== 'undefined' && nsPlatformGroup.visible) {
+        if (typeof nsOuterRing !== 'undefined') nsOuterRing.rotation.y -= delta * 0.2; // Clockwise
+        if (typeof nsInnerCircle !== 'undefined') nsInnerCircle.rotation.z += delta * 0.4; // Counter-clockwise
+        if (typeof nsCenterGlow !== 'undefined') {
+            const pulse = (Math.sin(time * 4) + 1) * 0.5; // Heartbeat/pulse
+            nsCenterGlow.scale.set(1 + pulse * 0.3, 1 + pulse * 0.3, 1 + pulse * 0.3);
+            nsCenterGlow.material.opacity = 0.5 + pulse * 0.5;
+            if (nsCenterGlow.children[0]) {
+                nsCenterGlow.children[0].material.opacity = 0.4 + pulse * 0.6;
+            }
+        }
+    }
+
     // Animate Rings
-    if (doctorScanRings.length > 0) {
+    if (doctorScanRings.length > 0 && doctorScanRings[0].visible) {
         doctorScanRings.forEach((ring) => {
             const cycle = (time + ring.userData.offset) % 4; // 4 second loop
             if (cycle < 3) {

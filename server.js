@@ -53,13 +53,18 @@ Pain Details:
 - Other Symptoms: ${symptoms || 'None'}
 - Previous Injury: ${injury}
 
-Please provide a structured response with the following sections EXACTLY as named (do not use markdown bolding in the section headers, just exactly the text, preferably separated by newlines, so they are easy to parse, or provide JSON. Actually, please provide valid JSON format with the following keys):
+Please provide a structured response, preferably as valid JSON with the following exactly named keys:
 {
-  "possibleCauses": ["cause 1", "cause 2"],
-  "riskLevel": "Low / Medium / High",
-  "whenToSeeDoctor": "explanation",
-  "homeCareAdvice": ["advice 1", "advice 2"],
-  "urgencyLevel": "1-10 (10 being highest)"
+  "typesOfPain": ["type 1", "type 2"],
+  "possibleDiseases": ["disease 1", "disease 2"],
+  "causesOfProblem": ["cause 1", "cause 2"],
+  "riskLevel": "Low / Moderate / High",
+  "homeRemedies": ["remedy 1", "remedy 2"],
+  "foodDeficiencyGuidance": ["guidance 1", "guidance 2"],
+  "medicinesGuidance": ["medicine 1", "medicine 2"],
+  "doctorConsultation": "explanation about when to consult",
+  "preventionTips": ["tip 1", "tip 2"],
+  "emergencyWarningSigns": ["sign 1", "sign 2"]
 }`;
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
@@ -133,15 +138,17 @@ Please provide a structured response, preferably as valid JSON with the followin
 
         if (!response.ok) {
             const errText = await response.text();
+            console.error('Gemini API Error in analyze-doctor:', errText);
             throw new Error(`Gemini API Error: ${response.status} - ${errText}`);
         }
 
         const data = await response.json();
+        console.log('Gemini Analysis Doctor Data:', JSON.stringify(data, null, 2));
         const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         res.json({ result: resultText });
     } catch (error) {
-        console.error('Error in analyze-doctor:', error);
-        res.status(500).json({ error: 'Failed to analyze doctor data.' });
+        console.error('Error in analyze-doctor endpoint:', error);
+        res.status(500).json({ error: 'Failed to analyze doctor data.', details: error.message });
     }
 });
 
@@ -150,14 +157,15 @@ app.post('/api/health-suggestions', async (req, res) => {
     try {
         const { age, gender, bp, sugar, hr } = req.body;
 
-        const prompt = `Provide health suggestions and recommended food items for a ${age} year old ${gender}.
-Vitals: BP: ${bp || 'Unknown'}, Sugar: ${sugar || 'Unknown'}, Heart Rate: ${hr || 'Unknown'}.
-Please provide a simple, uplifting response. 
-Format requirements:
-- Return exactly 5 short, single-line sentences.
-- Do NOT use paragraphs.
-- Include a mix of lifestyle suggestions and specific healthy food items to consider based on these vitals.
-- Provide the output as a valid JSON array of strings, for example: ["Suggestion 1", "Suggestion 2"]`;
+        const prompt = `Analyze the patient's condition based on the following vitals:
+- Age: ${age}, Gender: ${gender}
+- Blood Pressure (BP): ${bp || 'Unknown'}
+- Sugar Level: ${sugar || 'Unknown'}
+- Heart Rate (HR): ${hr || 'Unknown'}
+
+STRICT INSTRUCTION: You MUST return exactly 5 health suggestions/insights based specifically on these inputs (BP, Sugar, Heart Rate). Do not return more or fewer than 5 insights.
+Provide the output strictly as a valid JSON array of exactly 5 strings:
+["Point 1", "Point 2", "Point 3", "Point 4", "Point 5"]`;
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
